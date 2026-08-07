@@ -39,6 +39,9 @@ lerna-debug.log*
 # typescript
 *.tsbuildinfo
 
+# security audit (contains local workstation details — never commit)
+/SECURITY-AUDIT.md
+
 # AI generated files (keep .claude for Claude Code environment)
 /.chatgpt
 /.gptcache
