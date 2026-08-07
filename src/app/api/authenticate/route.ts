@@ -7,6 +7,7 @@ import {
   recordFailedAttempt,
   clearRateLimit,
   getClientIP,
+  constantTimeEqual,
 } from '@/lib/auth';
 import { PasswordSchema, parseBody } from '@/lib/validation';
 
@@ -45,7 +46,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (password !== correctPassword) {
+  if (!constantTimeEqual(password, correctPassword)) {
     recordFailedAttempt(ip);
     return NextResponse.json(
       { error: 'Incorrect password' },

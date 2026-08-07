@@ -1,5 +1,35 @@
-// Auth secret for signing tokens - should be in environment variable
-const AUTH_SECRET = process.env.AUTH_SECRET || 'default-secret-change-in-production';
+// Auth secret for signing tokens - MUST be provided via environment variable.
+// No insecure fallback: a hardcoded default would let anyone forge valid tokens.
+// Wrapped in an IIFE (rather than a bare `const` + `if`) so TypeScript gives
+// AUTH_SECRET a definite `string` type usable from nested functions below —
+// module-level control-flow narrowing doesn't carry into closures.
+const AUTH_SECRET: string = (() => {
+  const secret = process.env.AUTH_SECRET;
+  if (!secret) {
+    throw new Error(
+      'AUTH_SECRET environment variable is required. Generate one with: ' +
+        'node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))"',
+    );
+  }
+  return secret;
+})();
+
+/**
+ * Constant-time string comparison to avoid leaking secret/HMAC contents via
+ * timing side-channels. Runtime-agnostic (works in both Edge and Node runtimes).
+ */
+export function constantTimeEqual(a: string, b: string): boolean {
+  const aBytes = stringToUint8Array(a);
+  const bBytes = stringToUint8Array(b);
+  // Compare against the longer length so total work does not depend on where
+  // the first mismatch is; a length mismatch still returns false.
+  const len = Math.max(aBytes.length, bBytes.length);
+  let diff = aBytes.length ^ bBytes.length;
+  for (let i = 0; i < len; i++) {
+    diff |= (aBytes[i] ?? 0) ^ (bBytes[i] ?? 0);
+  }
+  return diff === 0;
+}
 
 // Token expiration time (1 hour in seconds)
 const TOKEN_EXPIRY = 60 * 60;
@@ -100,9 +130,9 @@ export async function verifyToken(token: string | undefined): Promise<boolean> {
 
   const [payloadB64, signature] = parts;
 
-  // Verify signature
+  // Verify signature (constant-time to avoid timing side-channels)
   const expectedSignature = await sign(payloadB64);
-  if (signature !== expectedSignature) {
+  if (!constantTimeEqual(signature, expectedSignature)) {
     return false;
   }
 
@@ -241,10 +271,18 @@ export function clearRateLimit(ip: string): void {
 }
 
 /**
- * Get client IP from request headers
+ * Get client IP from request headers.
+ *
+ * Prefer platform-set headers (x-vercel-forwarded-for / x-real-ip) which the
+ * hosting layer overwrites and a client cannot spoof. Fall back to the first
+ * entry of x-forwarded-for only as a last resort. Note: for robust, spoof-proof
+ * rate limiting the store should also be shared (see SECURITY-AUDIT.md A5).
  */
 export function getClientIP(headers: Headers): string {
-  return headers.get('x-forwarded-for')?.split(',')[0].trim() ||
-         headers.get('x-real-ip') ||
-         'unknown';
+  const trusted =
+    headers.get('x-vercel-forwarded-for') ||
+    headers.get('x-real-ip');
+  if (trusted) return trusted.split(',')[0].trim();
+
+  return headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
 }
