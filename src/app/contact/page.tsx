@@ -17,6 +17,7 @@ const formSchema = z.object({
 export default function ContactPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
+  const [errorMessage, setErrorMessage] = useState("")
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -30,13 +31,18 @@ export default function ContactPage() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true)
+    setErrorMessage("")
     try {
-      await sendContactForm(values)
+      const result = await sendContactForm(values)
+      if (!result.success) {
+        throw new Error(result.error || "Failed to send message")
+      }
       form.reset()
       setIsSuccess(true)
       setTimeout(() => setIsSuccess(false), 5000)
     } catch (error) {
       console.error("Error submitting form:", error)
+      setErrorMessage(error instanceof Error ? error.message : "Something went wrong. Please try again.")
     } finally {
       setIsSubmitting(false)
     }
@@ -107,6 +113,11 @@ export default function ContactPage() {
                   {...form.register("message")}
                   error={!!form.formState.errors.message}
                 />
+                {errorMessage && (
+                  <Text variant="body-default-s" color="danger">
+                    {errorMessage}
+                  </Text>
+                )}
                 <Button
                   type="submit"
                   variant="primary"
