@@ -1,6 +1,10 @@
 {
   "name": "myportfolio",
   "version": "1.2.0",
+  "packageManager": "pnpm@10.34.0",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "next dev",
     "export": "next export",
@@ -9,6 +13,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@calcom/embed-react": "^1.5.3",
     "@floating-ui/react-dom": "^2.1.1",
     "@hookform/resolvers": "^5.1.1",
     "@mdx-js/loader": "^3.1.0",
@@ -19,12 +24,12 @@
     "@turf/turf": "^7.3.1",
     "classnames": "^2.5.1",
     "cookie": "^1.0.1",
+    "google-auth-library": "^11.0.0",
     "gray-matter": "^4.0.3",
     "leaflet": "^1.9.4",
-    "next": "^15.5.12",
+    "next": "^15.5.21",
     "next-mdx-remote": "^6.0.0",
-    "pnpm": "^10.8.0",
-    "postcss": "^8.4.39",
+    "postcss": "^8.5.23",
     "postcss-preset-env": "^9.5.15",
     "prismjs": "^1.29.0",
     "react": "^19.0.0",
@@ -39,8 +44,8 @@
     "remark-gfm": "^4.0.1",
     "remark-html": "^16.0.1",
     "resend": "^6.18.1",
-    "sharp": "^0.33.4",
-    "uuid": "^13.0.0",
+    "sharp": "^0.35.0",
+    "uuid": "^13.0.1",
     "zod": "^3.25.64",
     "zustand": "^5.0.8"
   },
@@ -48,12 +53,23 @@
     "@csstools/postcss-global-data": "^2.1.1",
     "@types/cookie": "^0.6.0",
     "@types/leaflet": "^1.9.21",
-    "@types/node": "^20",
+    "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "postcss-custom-media": "^10.0.7",
     "postcss-flexbugs-fixes": "^5.0.2",
     "sass": "^1.89.0",
     "typescript": "^5"
+  },
+  "pnpm": {
+    "overrides": {
+      "immutable": ">=5.1.5",
+      "picomatch": ">=2.3.2",
+      "js-yaml": ">=3.15.0 <4.0.0",
+      "yaml": ">=2.9.0",
+      "mdast-util-to-hast": ">=13.2.1",
+      "postcss": ">=8.5.23",
+      "sharp": ">=0.35.0"
+    }
   }
 }

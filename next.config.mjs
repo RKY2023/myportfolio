@@ -62,11 +62,14 @@ const nextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://app.cal.com",
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob: https:",
               "font-src 'self' data:",
-              "connect-src 'self' https://nominatim.openstreetmap.org",
+              "connect-src 'self' https://nominatim.openstreetmap.org https://app.cal.com https://cal.com",
+              // cal.com's embed opens its booking UI in an iframe — allow-list it explicitly
+              // (frame-src falls back to default-src 'self' otherwise, which blocks it).
+              "frame-src 'self' https://cal.com https://app.cal.com",
               "frame-ancestors 'self'",
               "base-uri 'self'",
               "form-action 'self'",
