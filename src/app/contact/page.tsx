@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form"
 import * as z from "zod"
 import { Card, Button, Input, Textarea, Flex, Heading, Text } from "@/once-ui/components"
 import { sendContactForm } from "@/app/utils/actions"
+import { CalBooking } from "@/components/CalBooking"
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -64,6 +65,7 @@ export default function ContactPage() {
           <Heading as="h1" variant="heading-strong-l" align="center">
             Have a project in mind or want to chat? Send me a message!
           </Heading>
+          <CalBooking />
           {isSuccess ? (
             <Flex direction="column" style={{ alignItems: "center", gap: "16px" }}>
               <Text variant="body-strong-m" color="success">

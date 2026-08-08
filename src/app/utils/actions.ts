@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { sendEmail } from "@/lib/resend"
 import { contactConfirmationHtml, contactNotificationHtml } from "@/lib/email-templates"
+import { createCalendarEvent } from "@/lib/google-calendar"
 
 const contactFormSchema = z.object({
   name: z.string().min(2),
@@ -56,6 +57,21 @@ export async function sendContactForm(data: z.infer<typeof contactFormSchema>) {
     })
   } catch (error) {
     console.error("Failed to send contact form confirmation email:", error)
+  }
+
+  // Best-effort calendar entry so a contact-form message shows up alongside
+  // cal.com bookings. No-ops (with a warning) until Google Calendar is
+  // configured — see CALENDAR.md — and never fails the submission.
+  try {
+    const now = new Date()
+    await createCalendarEvent({
+      summary: `Contact form: ${subject}`,
+      description: `From: ${name} <${email}>\n\n${message}`,
+      start: now,
+      end: new Date(now.getTime() + 15 * 60 * 1000),
+    })
+  } catch (error) {
+    console.error("Failed to create Google Calendar entry for contact form message:", error)
   }
 
   revalidatePath("/contact")
