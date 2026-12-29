@@ -4,7 +4,7 @@ import "leaflet/dist/leaflet.css";
 
 import classNames from "classnames";
 
-import { Footer, Header, RouteGuard } from "@/components";
+import { Footer, Header, RouteGuard, Snowfall } from "@/components";
 import { baseURL, effects, style } from "@/app/resources";
 
 import { Inter } from "next/font/google";
@@ -141,6 +141,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
               opacity: effects.lines.opacity as any,
             }}
           />
+          {effects.snowfall?.display && <Snowfall density={effects.snowfall.density} />}
           <Flex fillWidth minHeight="16"></Flex>
           <Header />
           <Flex

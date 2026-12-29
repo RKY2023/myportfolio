@@ -69,6 +69,10 @@ const effects = {
     color: "neutral-alpha-weak",
     opacity: 100,
   },
+  snowfall: {
+    display: true,
+    density: 1,
+  },
 };
 
 const display = {
