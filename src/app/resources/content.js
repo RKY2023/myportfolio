@@ -104,7 +104,7 @@ const about = {
   },
   calendar: {
     display: true,
-    link: "https://cal.com",
+    link: "https://cal.com/raj-kumar-2023",
   },
   intro: {
     display: true,
