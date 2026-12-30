@@ -1,0 +1,189 @@
+---
+title: "GPG Commit Signing on Windows: Curve 25519 vs RSA-4096 & GitHub Verified Badges"
+publishedAt: "2026-12-30"
+image: "/images/gallery/img-12.jpg"
+summary: "How to fix gpg not recognized on Windows PowerShell, generate a Curve 25519 GPG key with gpg --full-generate-key, compare ECC vs RSA-4096, and get green Verified badges on GitHub."
+tag: "Security"
+---
+
+If your GitHub commits show an amber **Unverified** badge even though your deployments pass, it has nothing to do with your build — it means your local Git commits are not cryptographically signed. This guide walks through installing GPG on Windows, picking the strongest modern algorithm (`Curve 25519` vs `RSA-4096` vs `Kyber`), and avoiding the Windows keyring traps when wiring it into Git and GitHub.
+
+---
+
+## 1. Why GitHub Shows `Unverified` on Local Commits
+
+- **GitHub Web UI merges** show green **Verified** automatically because GitHub signs them with its own key.
+- **Local commits** show **Unverified** when Git has no signing key configured and **Vigilant Mode** (*"Flag unsigned commits as unverified"*) is enabled in **GitHub → Settings → SSH and GPG keys**.
+- Signing local commits with a **GPG key** proves each commit came from you and turns every new commit badge green (**Verified**).
+
+---
+
+## 2. Fixing `'gpg' is not recognized` in Windows PowerShell
+
+Running `gpg --full-generate-key` in PowerShell often fails with:
+
+```text
+gpg : The term 'gpg' is not recognized as the name of a cmdlet, function, script file, or operable program.
+```
+
+PowerShell can't find `gpg` because GnuPG is either not installed or not on your `PATH`. Here are the three easiest fixes:
+
+### Option 1: Install Gpg4win (Recommended)
+
+Install via `winget` in PowerShell (or download from `gpg4win.org`):
+
+```powershell
+winget install GnuPG.Gpg4win
+```
+
+Close and reopen PowerShell so it reloads your `PATH`, then verify:
+
+```powershell
+gpg --version
+```
+
+### Option 2: Use Git Bash's Bundled Copy
+
+Git for Windows includes `gpg` out of the box:
+
+- Open **Git Bash** from the Start menu and run `gpg --full-generate-key`, or
+- Call Git's bundled binary directly from PowerShell:
+
+```powershell
+& "C:\Program Files\Git\usr\bin\gpg.exe" --full-generate-key
+```
+
+### Option 3: Add GPG to `PATH` Manually
+
+If Gpg4win is already installed and PowerShell still can't find `gpg`:
+
+1. Press `Win + S` → **Edit the system environment variables** → **Environment Variables...**
+2. Select `Path` (System or User variables) → **Edit...** → **New**
+3. Add your GPG `bin` path (`C:\Program Files\GnuPG\bin` or `C:\Program Files (x86)\GnuPG\bin`).
+4. Click **OK** on all windows and restart PowerShell.
+
+---
+
+## 3. Choosing the Right Key in `gpg --full-generate-key`
+
+### Key Type Selection
+
+```text
+Please select what kind of key you want:
+   (1) RSA and RSA
+   (2) DSA and Elgamal
+   (3) DSA (sign only)
+   (4) RSA (sign only)
+   (9) ECC (sign and encrypt) *default*
+  (10) ECC (sign only)
+  (14) Existing key from card
+  (16) ECC and Kyber
+```
+
+- **Best overall choice — `(9) ECC (sign and encrypt)` (Recommended):** Defaults to **Ed25519** (signing) and **Cv25519** (encryption). Matches 3072–4096-bit RSA security while being far faster, compact, and universally supported by GitHub, GitLab, Bitbucket, and modern OS tools.
+- **Strongest future-proof option — `(16) ECC and Kyber`:** Combines Curve 25519 with **ML-KEM (Kyber)** (NIST post-quantum encryption). Great for local encryption or peers on GnuPG 2.4/2.5+, though older tools and some Git hosting checks may not recognize hybrid Kyber subkeys yet.
+- **Maximum legacy compatibility — `(1) RSA and RSA` (4096-bit):** Only needed for very old servers, legacy enterprise tools, or hardware tokens that don't support Ed25519.
+- **Avoid — `(2)` / `(3)` DSA:** Obsolete legacy algorithms — do not use for new keys.
+
+### Elliptic Curve Selection
+
+```text
+Please select which elliptic curve you want:
+   (1) Curve 25519 *default*
+   (4) NIST P-384
+   (6) Brainpool P-256
+```
+
+- **Select `(1) Curve 25519` (Recommended):** Designed by Daniel J. Bernstein to resist side-channel attacks and parameter-manipulation concerns. Industry standard, constant-time, fast, and universally supported by GitHub and GitLab.
+- **`(4) NIST P-384`:** Higher theoretical bit-security (~7680-bit RSA equivalent), mainly for strict government/enterprise compliance mandates; slower with no practical everyday advantage.
+- **`(6) Brainpool P-256`:** European regulatory curve (e.g., German smart-card/government systems) with lower mainstream developer-tool compatibility.
+
+### Final Prompts: Expiration, User ID & Passphrase
+
+1. **Expiration (`Key is valid for? (0)`):** Type `1y` or `2y` (avoid `0` / never expires — an expiry is a safety net if you ever lose your key, and you can extend it later without changing your Key ID). Confirm with `y`.
+2. **User ID:**
+   - **Real name:** Your full name.
+   - **Email address:** Must match the **exact verified email** on your GitHub account and Git `user.email`.
+   - **Comment:** Leave blank (press Enter).
+   - Confirm with `O` (Okay).
+3. **Passphrase:** Enter a strong passphrase in the **Pinentry** popup to protect your private key on disk.
+
+---
+
+## 4. Curve 25519 vs `rsa4096`: Which Is Better?
+
+For practically every real-world developer workflow, **Curve 25519 (Ed25519 / X25519) is better than `rsa4096`**.
+
+Both are far beyond classical computers today, and both are equally vulnerable to a future large-scale quantum computer (Shor's algorithm). Curve 25519 wins on modern design, speed, and implementation safety:
+
+| Feature | Curve 25519 (Ed25519 / X25519) | `rsa4096` |
+|---|---|---|
+| **Effective security** | ~128-bit | ~128–140-bit (3072-bit RSA ≈ 128-bit) |
+| **Speed** | Very fast keygen and signing | Noticeably slower |
+| **Key & signature size** | Compact (~32–64 bytes) | Bulky (~512 bytes) |
+| **Implementation safety** | Modern constant-time design; resists timing side-channels and nonce/RNG issues | Relies on large prime factoring and older padding schemes |
+| **Compatibility** | Standard on modern GitHub, GitLab, Linux, macOS, Windows | Needed only for legacy systems or strict compliance policies |
+
+**Bottom line:** Keep your Curve 25519 key unless you hit an older server or corporate policy that rejects ECC keys.
+
+---
+
+## 5. Connecting Your GPG Key to Git & GitHub on Windows
+
+### Grab Your Key ID & Export Public Key
+
+```powershell
+gpg --list-secret-keys --keyid-format=long
+```
+
+Copy the 16-character Key ID right after `ed25519/` on the `sec` line (e.g., `3AA5C34371567BD2`), then export the public key:
+
+```powershell
+gpg --armor --export YOUR_KEY_ID
+```
+
+Copy everything from `-----BEGIN PGP PUBLIC KEY BLOCK-----` to `-----END PGP PUBLIC KEY BLOCK-----` and add it under **GitHub → Settings → SSH and GPG keys → New GPG key**.
+
+### Configure Git Globally
+
+```powershell
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+git config --global user.signingkey YOUR_KEY_ID
+git config --global commit.gpgsign true
+git config --global tag.gpgsign true
+```
+
+### Two Windows Gotchas That Trip People Up
+
+1. **Unset `gpg.format=ssh` if you previously tried SSH signing:**
+   Leaving `gpg.format=ssh` forces Git to pass your 16-character GPG Key ID to `ssh-keygen`, which fails. Clear it:
+   ```powershell
+   git config --global --unset gpg.format
+   ```
+2. **Gpg4win vs Git Bash keyring mismatch:**
+   If both Gpg4win (`C:\Program Files\GnuPG\bin\gpg.exe`) and Git's bundled GPG (`C:\Program Files\Git\usr\bin\gpg.exe`) exist, they use separate keyrings. Tell Git explicitly which binary holds your key:
+   ```powershell
+   # For Gpg4win / Kleopatra:
+   git config --global gpg.program "C:\Program Files\GnuPG\bin\gpg.exe"
+
+   # For Git Bash's bundled GPG:
+   git config --global gpg.program "C:\Program Files\Git\usr\bin\gpg.exe"
+   ```
+
+---
+
+## 6. Testing & Security Notes
+
+Test signing locally and inspect the signature:
+
+```powershell
+git commit --allow-empty -m "test: verify GPG signing"
+git log --show-signature -1
+```
+
+You should see `gpg: Good signature from "..."`.
+
+- **What is public vs secret:** Your Key ID, fingerprint, and `--armor --export` block are public metadata (embedded inside every signed Git commit). Keep your private key and passphrase strictly local.
+- **Pinentry stays local:** Gpg4win's Pinentry popup talks directly to `gpg-agent` on your machine — your passphrase never passes through shell history.
+- **Going forward:** Every new commit you push will automatically carry the green **Verified** badge on GitHub.
