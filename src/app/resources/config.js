@@ -69,9 +69,11 @@ const effects = {
     color: "neutral-alpha-weak",
     opacity: 100,
   },
-  snowfall: {
+  seasonal: {
     display: true,
+    timeZone: "Asia/Kolkata",
     density: 1,
+    forceEffect: null, // set e.g. "diwali" or use ?effect=diwali in URL to preview any month
   },
 };
 

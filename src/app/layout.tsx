@@ -4,7 +4,7 @@ import "leaflet/dist/leaflet.css";
 
 import classNames from "classnames";
 
-import { Footer, Header, RouteGuard, Snowfall } from "@/components";
+import { Footer, Header, RouteGuard, SeasonalEffects } from "@/components";
 import { baseURL, effects, style } from "@/app/resources";
 
 import { Inter } from "next/font/google";
@@ -141,7 +141,13 @@ export default async function RootLayout({ children }: RootLayoutProps) {
               opacity: effects.lines.opacity as any,
             }}
           />
-          {effects.snowfall?.display && <Snowfall density={effects.snowfall.density} />}
+          {effects.seasonal?.display && (
+            <SeasonalEffects
+              timeZone={effects.seasonal.timeZone}
+              density={effects.seasonal.density}
+              forceEffect={effects.seasonal.forceEffect}
+            />
+          )}
           <Flex fillWidth minHeight="16"></Flex>
           <Header />
           <Flex

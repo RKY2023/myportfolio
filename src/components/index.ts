@@ -5,3 +5,4 @@ export { ProjectCard } from "@/components/ProjectCard";
 export { HeadingLink } from "@/components/HeadingLink";
 export { RouteGuard } from "@/components/RouteGuard";
 export { Snowfall } from "@/components/Snowfall";
+export { SeasonalEffects } from "@/components/SeasonalEffects";
